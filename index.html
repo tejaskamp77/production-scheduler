@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Production Scheduling Tool — Portfolio Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:     #0A0F1E;
+    --bg:      #F4F6FA;
+    --panel:   #FFFFFF;
+    --blue:    #1B4FD8;
+    --blue2:   #3B7CF4;
+    --teal:    #0EA5AA;
+    --green:   #16A34A;
+    --orange:  #EA580C;
+    --red:     #DC2626;
+    --yellow:  #CA8A04;
+    --border:  #DDE3EF;
+    --muted:   #6B7A99;
+    --mono:    'Space Mono', monospace;
+    --sans:    'DM Sans', sans-serif;
+    --shadow:  0 2px 16px rgba(27,79,216,.10);
+    --shadow2: 0 8px 40px rgba(27,79,216,.16);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, #0A0F1E 0%, #112264 50%, #1B4FD8 100%);
+    padding: 60px 40px 48px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .hero-inner { max-width: 1100px; margin: 0 auto; position: relative; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+    color: #93C5FD; font-family: var(--mono); font-size: 11px;
+    padding: 5px 12px; border-radius: 20px; letter-spacing: .06em;
+    margin-bottom: 20px;
+  }
+  .hero-badge span { width: 6px; height: 6px; background: #4ADE80; border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .hero h1 {
+    font-family: var(--mono); font-size: clamp(22px,4vw,38px);
+    color: #fff; line-height: 1.2; margin-bottom: 12px;
+  }
+  .hero h1 em { color: #60A5FA; font-style: normal; }
+  .hero p { color: #94A3B8; font-size: 15px; max-width: 560px; line-height: 1.7; margin-bottom: 28px; }
+
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tag {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .08em;
+    padding: 4px 10px; border-radius: 4px;
+    border: 1px solid rgba(255,255,255,.15); color: #CBD5E1;
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .app { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .12em;
+    color: var(--muted); text-transform: uppercase;
+    margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+    box-shadow: var(--shadow); margin-bottom: 24px;
+  }
+  .card-title {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    color: var(--blue); text-transform: uppercase; letter-spacing: .08em;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── TWO COLUMN ── */
+  .two-col { display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+  @media(max-width:800px){ .two-col { grid-template-columns: 1fr; } }
+
+  /* ── CAPACITY PANEL ── */
+  .cap-panel { background: #0A0F1E; border-radius: 12px; padding: 20px; color: #fff; }
+  .cap-title { font-family: var(--mono); font-size: 11px; color: #64748B; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 12px; }
+  .cap-total {
+    font-family: var(--mono); font-size: 36px; font-weight: 700;
+    color: #60A5FA; line-height: 1;
+  }
+  .cap-total span { font-size: 14px; color: #64748B; margin-left: 4px; }
+  .cap-days { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+  .cap-day {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px;
+  }
+  .cap-day-name { font-family: var(--mono); color: #94A3B8; width: 86px; font-size: 11px; }
+  .cap-bar-track { flex: 1; height: 6px; background: #1E293B; border-radius: 3px; overflow: hidden; }
+  .cap-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #1B4FD8, #3B7CF4); transition: width .6s ease; }
+  .cap-day-val { font-family: var(--mono); color: #64748B; font-size: 10px; width: 44px; text-align: right; }
+
+  /* ── PARTS INPUT TABLE ── */
+  .parts-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .parts-table thead tr { background: #F8FAFF; }
+  .parts-table th {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .08em;
+    padding: 10px 12px; text-align: left;
+    border-bottom: 2px solid var(--border);
+  }
+  .parts-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .parts-table tr:hover td { background: #F8FAFF; }
+  .parts-table tr:last-child td { border-bottom: none; }
+
+  .pn-code {
+    font-family: var(--mono); font-size: 11px;
+    background: #EEF2FF; color: var(--blue);
+    padding: 2px 6px; border-radius: 4px;
+  }
+  .qty-input {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    background: #F8FAFF; border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px;
+    width: 72px; text-align: right; color: var(--ink);
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .qty-input:focus { outline: none; border-color: var(--blue2); box-shadow: 0 0 0 3px rgba(59,124,244,.15); }
+
+  /* ── BIG BUTTON ── */
+  .btn-schedule {
+    width: 100%; padding: 18px 32px;
+    background: linear-gradient(135deg, #16A34A, #15803D);
+    color: #fff; border: none; border-radius: 10px;
+    font-family: var(--mono); font-size: 14px; font-weight: 700;
+    letter-spacing: .06em; cursor: pointer;
+    box-shadow: 0 4px 20px rgba(22,163,74,.35);
+    transition: transform .15s, box-shadow .15s;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin-top: 24px; position: relative; overflow: hidden;
+  }
+  .btn-schedule:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(22,163,74,.45); }
+  .btn-schedule:active { transform: translateY(0); }
+  .btn-schedule .arrow { font-size: 18px; transition: transform .2s; }
+  .btn-schedule:hover .arrow { transform: translateX(4px); }
+  .btn-ripple {
+    position: absolute; border-radius: 50%;
+    background: rgba(255,255,255,.3); transform: scale(0);
+    animation: ripple .6s linear;
+    pointer-events: none;
+  }
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+
+  /* ── OUTPUT TABLE ── */
+  .output-section { display: none; }
+  .output-section.visible { display: block; animation: slideIn .4s ease; }
+  @keyframes slideIn { from { opacity:0; transform:translateY(16px) } to { opacity:1; transform:none } }
+
+  .output-table-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid var(--border); }
+  .output-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 800px; }
+  .output-table th {
+    background: #0A0F1E; color: #fff;
+    font-family: var(--mono); font-size: 10px;
+    text-transform: uppercase; letter-spacing: .06em;
+    padding: 10px 12px; text-align: center; white-space: nowrap;
+  }
+  .output-table th:nth-child(4), .output-table th:nth-child(5) { text-align: left; }
+  .output-table td { padding: 8px 12px; text-align: center; border-bottom: 1px solid var(--border); }
+  .output-table td:nth-child(4), .output-table td:nth-child(5) { text-align: left; }
+  .output-table tr.even td { background: #EEF5FF; }
+  .output-table tr.odd td { background: #FFFFFF; }
+  .output-table tr.group-hdr td {
+    background: #D9E8F5; color: #002F5F;
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 10px 14px;
+  }
+  .output-table tr.totals-row td {
+    background: #FFF8E1; font-weight: 700;
+    font-family: var(--mono); font-size: 11px;
+    border-top: 2px solid var(--yellow);
+  }
+  .leftover-cell { color: var(--red); font-weight: 700; background: #FEE2E2 !important; }
+  .zero-cell { color: #94A3B8; }
+
+  /* ── STATS CARDS ── */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  @media(max-width:600px){ .stats-row { grid-template-columns: 1fr 1fr; } }
+  .stat-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-label { font-family: var(--mono); font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px; }
+  .stat-value { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ── UTILIZATION BAR ── */
+  .util-bar-wrap { margin: 16px 0; }
+  .util-bar-label { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; margin-bottom: 6px; }
+  .util-track { height: 12px; background: #E2E8F0; border-radius: 6px; overflow: hidden; }
+  .util-fill {
+    height: 100%; border-radius: 6px;
+    background: linear-gradient(90deg, #1B4FD8, #16A34A);
+    transition: width 1s cubic-bezier(.34,1.56,.64,1);
+    width: 0%;
+  }
+
+  /* ── SUMMARY BOX ── */
+  .summary-box {
+    background: #0A0F1E; border-radius: 10px;
+    padding: 20px; color: #fff; margin-top: 20px;
+  }
+  .summary-box h3 { font-family: var(--mono); font-size: 11px; color: #64748B; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 14px; }
+  .summary-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #1E293B; }
+  .summary-row:last-child { border-bottom: none; padding-top: 10px; border-top: 1px solid #1E293B; }
+  .summary-row .skey { font-size: 12px; color: #94A3B8; }
+  .summary-row .sval { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #60A5FA; }
+  .summary-row.highlight .sval { color: #4ADE80; font-size: 15px; }
+
+  /* ── HOW IT WORKS ── */
+  .steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 24px; }
+  @media(max-width:640px){ .steps { grid-template-columns: 1fr; } }
+  .step { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .step-num {
+    font-family: var(--mono); font-size: 11px;
+    color: var(--blue); background: #EEF2FF;
+    width: 28px; height: 28px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; margin-bottom: 10px;
+  }
+  .step h4 { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .step p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* ── FOOTER ── */
+  .footer { text-align: center; padding: 32px 24px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 32px; }
+  .footer a { color: var(--blue2); text-decoration: none; }
+
+  /* ── LOADING ── */
+  .loading-dots span { animation: blink 1.4s infinite both; font-size: 20px; }
+  .loading-dots span:nth-child(2) { animation-delay: .2s; }
+  .loading-dots span:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+</style>
+</head>
+<body>
+
+<!-- ── HERO ── -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge"><span></span> PORTFOLIO PROJECT · OPERATIONS TOOLS</div>
+    <h1>Production <em>Scheduling</em><br>Tool</h1>
+    <p>An automated capacity-aware scheduling system built with Excel VBA and Google Apps Script. Reads production requirements, respects weekly capacity limits, and generates ISO week–grouped production plans instantly.</p>
+    <div class="hero-tags">
+      <div class="tag">EXCEL VBA</div>
+      <div class="tag">GOOGLE APPS SCRIPT</div>
+      <div class="tag">CAPACITY PLANNING</div>
+      <div class="tag">MANUFACTURING OPS</div>
+      <div class="tag">ISO WEEK SCHEDULING</div>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- ── HOW IT WORKS ── -->
+  <div class="section-label">How It Works</div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">01</div>
+      <h4>Enter Production Requirements</h4>
+      <p>Input part numbers, descriptions, and quantities needed. Edit quantities below to try different scenarios.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">02</div>
+      <h4>Set Weekly Capacity</h4>
+      <p>Daily worker counts × minutes/worker = daily capacity. Sum across the week = total weekly capacity.</p>
+    </div>
+    <div class="step">
+      <div class="step-num">03</div>
+      <h4>Click Schedule Weekly</h4>
+      <p>The algorithm assigns parts to weeks based on remaining capacity. Overflow is flagged for the next cycle.</p>
+    </div>
+  </div>
+
+  <!-- ── INPUT AREA ── -->
+  <div class="section-label">Input Data</div>
+  <div class="two-col">
+
+    <!-- Parts table -->
+    <div class="card">
+      <div class="card-title">📋 Production Requirements <span style="margin-left:auto;font-size:10px;color:var(--muted);font-weight:400">Edit quantities to simulate</span></div>
+      <table class="parts-table" id="partsTable">
+        <thead>
+          <tr>
+            <th>Part Number</th>
+            <th>Description</th>
+            <th style="text-align:right">Qty</th>
+            <th style="text-align:right">Cycle (min)</th>
+          </tr>
+        </thead>
+        <tbody id="partsBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Capacity panel -->
+    <div>
+      <div class="cap-panel" id="capPanel">
+        <div class="cap-title">Weekly Capacity</div>
+        <div class="cap-total" id="capTotal">34,400 <span>min</span></div>
+        <div style="font-family:var(--mono);font-size:11px;color:#64748B;margin-top:4px" id="capHrs">= 573.3 hrs</div>
+        <div class="cap-days" id="capDays"></div>
+      </div>
+
+      <button class="btn-schedule" id="schedBtn" onclick="runSchedule(event)">
+        <span>▶</span>
+        SCHEDULE WEEKLY
+        <span class="arrow">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ── OUTPUT ── -->
+  <div class="output-section" id="outputSection">
+    <div class="section-label">Generated Weekly Plan</div>
+
+    <!-- Stats -->
+    <div class="stats-row" id="statsRow"></div>
+
+    <!-- Utilization bar -->
+    <div class="card" style="padding:20px">
+      <div class="card-title">📊 Capacity Utilization</div>
+      <div class="util-bar-wrap">
+        <div class="util-bar-label">
+          <span>Used: <strong id="usedLabel">0</strong> min</span>
+          <span id="utilPct" style="color:var(--blue);font-weight:700">0%</span>
+        </div>
+        <div class="util-track"><div class="util-fill" id="utilFill"></div></div>
+        <div class="util-bar-label" style="margin-top:4px">
+          <span style="color:var(--muted)">0</span>
+          <span style="color:var(--muted)" id="capMax">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output table -->
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border)">
+        <div class="card-title" style="margin-bottom:0">📅 Weekly Plan — ISO Week <span id="isoWeekLabel">—</span></div>
+      </div>
+      <div class="output-table-wrap">
+        <table class="output-table" id="outputTable">
+          <thead>
+            <tr>
+              <th>ISO Wk</th><th>Wk Start</th><th>Wk End</th>
+              <th>Part Number</th><th>Description</th>
+              <th>Adj. Qty</th><th>Sched Qty</th>
+              <th>Time (min)</th><th>Time (hrs)</th>
+              <th>Rem Cap (min)</th><th>Rem Cap (hrs)</th>
+              <th>Leftover</th>
+            </tr>
+          </thead>
+          <tbody id="outputBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-box" id="summaryBox">
+      <h3>Capacity Summary</h3>
+      <div id="summaryRows"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  Built with <strong>Excel VBA</strong> &amp; <strong>Google Apps Script</strong> · 
+  <a href="https://github.com" target="_blank">View Source on GitHub</a> · 
+  Production Scheduling Portfolio Project
+</div>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────
+const PARTS = [
+  {pn:"0014121-SP",  desc:"STUB SHAFT,HEX - FS 7000",               qty:1000, ct:5.003},
+  {pn:"0015336-SP",  desc:"ICE CHUTE; LOWER",                        qty:1000, ct:5.001},
+  {pn:"0015337-SP",  desc:"ICE CHUTE; UPPER",                        qty:500,  ct:5.001},
+  {pn:"0020687",     desc:"KIT,SOFT ICE (FS7100)",                   qty:1500, ct:5.001},
+  {pn:"01-0423/01-SP5",desc:"ELBOW,SS,1/4 BARB X 1/4 BARB,5PK",    qty:300,  ct:5.005},
+  {pn:"0016897-SP",  desc:"SHROUD,ICE WHEEL - FS7X00",               qty:300,  ct:5.001},
+  {pn:"82-2779",     desc:"KIT,INSTALL,BIB-3/8,10 & 12 VL",         qty:200,  ct:0.075},
+  {pn:"01-0012-SP125",desc:"ADAPTOR,1/4 BARB X DOLE,125PK",         qty:300,  ct:5.002},
+  {pn:"01-0212/01-SP5",desc:"CAP,SS,3/8 FLARE,5PK",                 qty:300,  ct:5.017},
+  {pn:"01-0334/01-SP5",desc:"ADAPTOR,SS,3/8 MFLR X 3/8 NPT,5PK",   qty:300,  ct:5.001},
+  {pn:"82-7717",     desc:"ICE CHUTE ASSEMBLY,SENSATION",            qty:300,  ct:6.683},
+  {pn:"82-3987",     desc:"ICE CHUTE ASSY,MERCURY",                  qty:300,  ct:6.683},
+  {pn:"82-3987-SP",  desc:"ICE CHUTE ASSY,MERCURY",                  qty:150,  ct:13.353},
+  {pn:"82-5262/01",  desc:"KIT,BLUE,FRT SODA/WATER PUSH BUTTON,VLV",qty:400,  ct:5.003},
+  {pn:"85-3161-21-21222",desc:"TOWER,UNICORN,T/C,PC,GB,LFCV",       qty:4,    ct:35.000},
+  {pn:"82-6578",     desc:"FRONT ASSY,UNICORN,RECIRC,T/C,PC,CC,LFVC",qty:4,   ct:32.500},
+  {pn:"82-4402",     desc:"BOX ASSY,FUNCTION,UNCRN,4P,LFCV",        qty:2,    ct:10.000},
+  {pn:"85-0408-020505",desc:"1522 ICE WELL 8C CIR. 316L SS",        qty:10,   ct:15.000},
+  {pn:"51-6596",     desc:"ICE MAKER ADAPTER ASSY,30 INCH,ACIB",    qty:150,  ct:10.041},
+  {pn:"82-7414",     desc:"KIT,LEV ID PANEL,PC,CAPACITIVE TOUCH",   qty:15,   ct:5.100},
+];
+
+const DAILY_CAP = [
+  {day:"Monday",    workers:15, cap:6450},
+  {day:"Tuesday",   workers:18, cap:7740},
+  {day:"Wednesday", workers:19, cap:8170},
+  {day:"Thursday",  workers:13, cap:5590},
+  {day:"Friday",    workers:15, cap:6450},
+  {day:"Saturday",  workers:0,  cap:0},
+];
+const WEEKLY_CAP = DAILY_CAP.reduce((s,d)=>s+d.cap,0);
+const MAX_CAP = Math.max(...DAILY_CAP.map(d=>d.cap));
+
+// ── RENDER PARTS TABLE ──────────────────────────────────────
+function renderParts() {
+  const tbody = document.getElementById("partsBody");
+  tbody.innerHTML = PARTS.map((p,i) => `
+    <tr>
+      <td><span class="pn-code">${p.pn}</span></td>
+      <td style="font-size:11px;max-width:220px">${p.desc}</td>
+      <td style="text-align:right">
+        <input class="qty-input" type="number" min="0" value="${p.qty}"
+          id="qty_${i}" onchange="PARTS[${i}].qty=+this.value">
+      </td>
+      <td style="text-align:right;font-family:var(--mono);font-size:11px;color:var(--muted)">${p.ct.toFixed(3)}</td>
+    </tr>
+  `).join('');
+}
+
+// ── RENDER CAPACITY BARS ────────────────────────────────────
+function renderCap() {
+  document.getElementById("capTotal").innerHTML = `${WEEKLY_CAP.toLocaleString()} <span>min</span>`;
+  document.getElementById("capHrs").textContent  = `= ${(WEEKLY_CAP/60).toFixed(1)} hrs`;
+  document.getElementById("capDays").innerHTML = DAILY_CAP.map(d => `
+    <div class="cap-day">
+      <div class="cap-day-name">${d.day}</div>
+      <div class="cap-bar-track">
+        <div class="cap-bar-fill" style="width:${(d.cap/MAX_CAP*100).toFixed(1)}%"></div>
+      </div>
+      <div class="cap-day-val">${d.cap > 0 ? d.cap.toLocaleString() : '—'}</div>
+    </div>
+  `).join('');
+  document.getElementById("capMax").textContent = WEEKLY_CAP.toLocaleString();
+}
+
+// ── SCHEDULING ALGORITHM ────────────────────────────────────
+function getISOWeek(date) {
+  const d = new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()));
+  const dayN = d.getUTCDay()||7; d.setUTCDate(d.getUTCDate()+4-dayN);
+  const y0 = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d-y0)/86400000)+1)/7);
+}
+function getMondayOfWeek(date) {
+  const d=new Date(date), day=d.getDay();
+  d.setDate(d.getDate()-day+(day===0?-6:1)); return d;
+}
+function fmt(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function fmtFull(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function r2(n){ return Math.round(n*100)/100; }
+
+function runSchedule(event) {
+  // Ripple
+  const btn = document.getElementById("schedBtn");
+  const circle = document.createElement("span");
+  circle.className = "btn-ripple";
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  circle.style.cssText = `width:${size}px;height:${size}px;left:${event.clientX-rect.left-size/2}px;top:${event.clientY-rect.top-size/2}px`;
+  btn.appendChild(circle);
+  setTimeout(()=>circle.remove(), 700);
+
+  // Read current qty values
+  PARTS.forEach((p,i)=>{
+    const el = document.getElementById(`qty_${i}`);
+    if(el) p.qty = parseFloat(el.value)||0;
+  });
+
+  const target = new Date(); target.setDate(target.getDate()+7);
+  const isoWk  = getISOWeek(target);
+  const wkStart= getMondayOfWeek(target);
+  const wkEnd  = new Date(wkStart); wkEnd.setDate(wkEnd.getDate()+6);
+
+  let remCap = WEEKLY_CAP;
+  const rows = [];
+  let totalUsed = 0, partsScheduled = 0;
+
+  PARTS.forEach(p => {
+    if(p.qty <= 0 || p.ct <= 0) return;
+    let schedQty, leftover;
+    if(p.qty * p.ct <= remCap){ schedQty = p.qty; leftover = 0; }
+    else if(remCap > 0){ schedQty = Math.floor(remCap/p.ct); leftover = p.qty-schedQty; }
+    else { schedQty = 0; leftover = p.qty; }
+    const schedTime = schedQty * p.ct;
+    remCap -= schedTime;
+    rows.push({pn:p.pn, desc:p.desc, qty:p.qty, schedQty, schedTime:r2(schedTime),
+               schedHrs:r2(schedTime/60), remCap:r2(remCap), remHrs:r2(remCap/60),
+               leftover, isoWk, wkStart, wkEnd});
+    if(schedQty > 0) partsScheduled++;
+    totalUsed += schedTime;
+  });
+
+  const util = (totalUsed/WEEKLY_CAP*100).toFixed(1);
+
+  // ── Stats ──
+  document.getElementById("statsRow").innerHTML = [
+    {label:"Parts Scheduled", value:partsScheduled, sub:`of ${PARTS.filter(p=>p.qty>0).length} total`, color:"var(--blue)"},
+    {label:"Capacity Used",   value:(totalUsed/60).toFixed(0)+"h", sub:`${util}% utilization`, color:"var(--green)"},
+    {label:"Remaining Cap",   value:(remCap/60).toFixed(0)+"h", sub:`${remCap.toFixed(0)} min`, color:"var(--teal)"},
+    {label:"ISO Week",        value:`W${isoWk}`, sub:`${fmt(wkStart)} – ${fmt(wkEnd)}`, color:"var(--orange)"},
+  ].map(s=>`
+    <div class="stat-card">
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value" style="color:${s.color}">${s.value}</div>
+      <div class="stat-sub">${s.sub}</div>
+    </div>
+  `).join('');
+
+  // ── Util bar ──
+  document.getElementById("usedLabel").textContent = totalUsed.toFixed(0);
+  document.getElementById("utilPct").textContent   = util+"%";
+  document.getElementById("isoWeekLabel").textContent = isoWk;
+  setTimeout(()=>{ document.getElementById("utilFill").style.width = util+"%"; }, 100);
+
+  // ── Output table ──
+  const tbody = document.getElementById("outputBody");
+  let html = `<tr class="group-hdr"><td colspan="12" style="padding:10px 14px">
+    &nbsp; ISO WEEK ${isoWk} &nbsp; · &nbsp; ${fmt(wkStart)} – ${fmtFull(wkEnd)}</td></tr>`;
+  rows.forEach((row,i)=>{
+    const cls = i%2===0?"even":"odd";
+    const loCls = row.leftover>0?"leftover-cell":"zero-cell";
+    html += `<tr class="${cls}">
+      <td style="font-family:var(--mono)">${row.isoWk}</td>
+      <td style="font-family:var(--mono);font-size:11px">${fmt(row.wkStart)}</td>
+      <td style="font-family:var(--mono);font-size:11px">${fmt(row.wkEnd)}</td>
+      <td><span class="pn-code">${row.pn}</span></td>
+      <td style="font-size:11px;max-width:180px">${row.desc}</td>
+      <td style="font-family:var(--mono)">${row.qty.toLocaleString()}</td>
+      <td style="font-family:var(--mono);font-weight:700;color:var(--blue)">${row.schedQty.toLocaleString()}</td>
+      <td style="font-family:var(--mono)">${row.schedTime.toLocaleString()}</td>
+      <td style="font-family:var(--mono)">${row.schedHrs}</td>
+      <td style="font-family:var(--mono)">${row.remCap.toLocaleString()}</td>
+      <td style="font-family:var(--mono)">${row.remHrs}</td>
+      <td class="${loCls}" style="font-family:var(--mono)">${row.leftover > 0 ? row.leftover.toLocaleString() : '—'}</td>
+    </tr>`;
+  });
+  // Totals
+  html += `<tr class="totals-row">
+    <td colspan="5" style="text-align:right;padding-right:12px">WEEK TOTALS</td>
+    <td></td><td></td>
+    <td>${totalUsed.toFixed(2)}</td>
+    <td>${(totalUsed/60).toFixed(2)}</td>
+    <td>${remCap.toFixed(2)}</td>
+    <td>${(remCap/60).toFixed(2)}</td>
+    <td></td>
+  </tr>`;
+  tbody.innerHTML = html;
+
+  // ── Summary ──
+  document.getElementById("summaryRows").innerHTML = [
+    {k:"Weekly Capacity", v:`${WEEKLY_CAP.toLocaleString()} min (${(WEEKLY_CAP/60).toFixed(1)} hrs)`},
+    {k:"Capacity Used",   v:`${totalUsed.toFixed(1)} min (${(totalUsed/60).toFixed(1)} hrs)`},
+    {k:"Remaining",       v:`${remCap.toFixed(1)} min (${(remCap/60).toFixed(1)} hrs)`},
+    {k:"Utilization",     v:`${util}%`, highlight:true},
+  ].map(r=>`
+    <div class="summary-row ${r.highlight?'highlight':''}">
+      <span class="skey">${r.k}</span>
+      <span class="sval">${r.v}</span>
+    </div>
+  `).join('');
+
+  // Show output
+  const out = document.getElementById("outputSection");
+  out.classList.add("visible");
+  setTimeout(()=>out.scrollIntoView({behavior:"smooth",block:"start"}),100);
+}
+
+// ── INIT ────────────────────────────────────────────────────
+renderParts();
+renderCap();
+</script>
+</body>
+</html>
