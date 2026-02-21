@@ -1,140 +1,74 @@
-# 📦 Excel Production Scheduling Tool (VBA)
+🏭 Production Scheduling Tool
 
-A dynamic **production scheduling system** built in Microsoft Excel using VBA macros. Automatically generates weekly production plans based on available capacity, inventory, and deadlines.
+Automated capacity-aware production planning built with Excel VBA & Google Apps Script
+<img width="1658" height="758" alt="Screenshot 2026-02-20 at 7 14 52 PM" src="https://github.com/user-attachments/assets/40cecd34-d9af-477c-a9e8-cb58a45f7f30" />
 
----
+<img width="1680" height="759" alt="Screenshot 2026-02-20 at 7 16 54 PM" src="https://github.com/user-attachments/assets/cd5995c3-ec1e-487c-a1e9-6749eecd0847" />
 
-## 🎯 Overview
 
-This tool was built to solve a real manufacturing challenge: **manually scheduling production across dozens of part numbers** while respecting shop floor capacity limits. What used to take hours of manual planning now runs in seconds with a single button click.
+🎯 What This Tool Does
+This tool was built to solve a real manufacturing problem: manually scheduling production across 20+ part numbers while staying within shop floor capacity limits.
+Before: Hours of manual planning in spreadsheets
+After: One button click generates a complete weekly production plan in seconds
 
----
+✨ Features
 
-## ✨ Features
+One-Click Scheduling — Click a button, get a full production plan instantly
+Capacity-Aware — Respects daily and weekly machine/labor capacity limits
+Partial Scheduling — Schedules what fits, flags leftover for next cycle
+ISO Week Grouping — Plans organized by ISO week for easy shop floor use
+Utilization Tracking — Live capacity usage percentage and remaining time
+Overflow Detection — Highlights parts that couldn't fit this week in red
 
-- **Automated Weekly Scheduling** — One-click plan generation based on available capacity
-- **Capacity-Aware Scheduling** — Respects daily and weekly machine/labor capacity (minutes)
-- **Partial Scheduling** — Handles overflow: schedules what fits, flags what's left over
-- **ISO Week Grouping** — Organizes plans by ISO week for easy shop floor use
-- **Multi-Sheet Architecture** — Clean separation between Parts DB, Scheduling, Weekly Plan, and Daily Plan
-- **Capacity Usage Chart** — Visual pie/bar chart showing Used vs. Remaining capacity per week
-- **Adjusted Quantity Logic** — Accounts for existing inventory before scheduling
-- **Deadline Prioritization** — Parts with earlier deadlines are scheduled first
 
----
+🌐 Live Interactive Demo
+👉 [Click here to try it live](https://github.com/tejaskamp77/production-scheduler))
+No installation needed. Edit quantities, click Schedule Weekly, see instant results.
 
-## 🗂️ Workbook Structure
+🗂️ Files in This Repository
+FileDescriptionindex.htmlInteractive web demo — runs in any browserCode.gsGoogle Apps Script — works in Google Sheets (free)ScheduleWeekly.basExcel VBA source codeREADME.mdThis documentation
 
-| Sheet | Purpose |
-|-------|---------|
-| `PartsDB` | Master list of all parts, descriptions, cycle times |
-| `Scheduling` | Raw data entry — quantities, inventory, deadlines, daily workers |
-| `WeeklyPlan` | Auto-generated output grouped by ISO week |
-| `Daily Plan` | Breakdown of work by individual day |
+🛠️ How to Use
+Option A — Try the Live Demo (Easiest)
+Click the Live Demo button above. No setup needed.
+Option B — Google Sheets (Free, works on Mac)
 
----
+Open Google Sheets → create new spreadsheet
+Click Extensions → Apps Script
+Paste the contents of Code.gs
+Click Save → Run → setupSpreadsheet (first time only)
+Use the 🏭 Production Scheduler menu to run
 
-## 📊 How It Works
+Option C — Excel (Requires Excel 2016+)
 
-### Input Fields (Scheduling Sheet)
+Open ProductionScheduling_Portfolio.xlsx
+Save as .xlsm (macro-enabled format)
+Press Alt+F11 → Insert → Module → paste ScheduleWeekly.bas
+Assign macro to button → Click to run
 
-| Column | Field | Description |
-|--------|-------|-------------|
-| A | Part Number | Unique part identifier |
-| B | Description | Part name/description |
-| C | Quantity | Units to produce |
-| D | Inventory Qty | Current stock on hand |
-| E | Deadline | Production due date |
-| F | Daily Workers | Number of workers assigned |
-| G | Daily Capacity (min) | Available production minutes per day |
-| H | Adjusted Quantity | Qty - Inventory (actual units needed) |
-| I | Total Time (min) | Adjusted Qty × Cycle Time |
 
-### Weekly Capacity
-- Set in cell `B2` of the Scheduling sheet (e.g., `39,150 minutes`)
-- Drives how much work is scheduled per week
-- Remaining capacity is tracked and displayed in real-time
+⚙️ How the Scheduling Algorithm Works
+For each part (ordered by deadline):
+  IF  qty × cycleTime ≤ remainingCapacity
+      → Schedule full quantity this week
+  ELSE IF remainingCapacity > 0
+      → Schedule partial: floor(remainingCap ÷ cycleTime) units
+      → Flag leftover for next week
+  ELSE
+      → No capacity — skip to next cycle
 
-### Scheduling Logic
-```
-IF (Qty × CycleTime) ≤ Remaining Capacity
-    → Schedule full quantity
-ELSE IF Remaining Capacity > 0
-    → Schedule partial: Floor(RemainingCap / CycleTime) units
-ELSE
-    → Stop scheduling (capacity exhausted)
-```
+📊 Workbook Structure
+SheetPurposePartsDBMaster parts list with cycle times (min/unit)DataInputEnter quantities + capacity settings hereWeeklyPlanAuto-generated output grouped by ISO weekDaily PlanBreakdown by individual production day
 
----
+🔮 Planned Improvements
 
-## 🚀 How to Use
+ Multi-week rollover scheduling
+ Priority/urgency color coding by deadline proximity
+ Export to PDF report
+ Email summary to production team
+ Integration with ERP system via API
 
-1. **Open the workbook** and navigate to the `Scheduling` sheet
-2. **Enter your parts data** — quantities, deadlines, inventory levels, workers
-3. **Set your Weekly Capacity** in cell `B2`
-4. **Click the "Create Weekly Plan" button**
-5. **Review the `WeeklyPlan` sheet** — parts are grouped by ISO week with capacity tracking
-6. **Check the capacity chart** to visualize usage vs. remaining
 
----
-
-## 🧑‍💻 VBA Code
-
-### Main Macro: `CreateWeeklyPlan()`
-
-```vba
-Sub CreateWeeklyPlan()
-    ' Reads from Scheduling sheet
-    ' Schedules parts based on weekly capacity
-    ' Writes output to WeeklyPlan sheet with ISO week grouping
-    ' Tracks remaining capacity row by row
-End Sub
-```
-
-> Full annotated source code is in [`/vba/CreateWeeklyPlan.bas`](./vba/CreateWeeklyPlan.bas)
-
----
-
-## 📁 Files in This Repository
-
-```
-📂 excel-production-scheduler/
-├── 📊 ProductionScheduling.xlsm     ← Main workbook (macro-enabled)
-├── 📄 README.md                     ← This file
-├── 📂 vba/
-│   └── CreateWeeklyPlan.bas         ← Exported VBA source code
-├── 📂 screenshots/
-│   ├── scheduling_sheet.png         ← Data entry view
-│   └── weekly_plan_output.png       ← Generated plan view
-└── 📄 sample_data.csv               ← Sample parts data for testing
-```
-
----
-
-## 🛠️ Requirements
-
-- Microsoft Excel 2016 or later (Windows or Mac)
-- Macros must be **enabled** when opening the file
-- No external libraries or add-ins required
-
----
-
-## 🔮 Future Improvements
-
-- [ ] Daily Plan auto-generation from weekly schedule
-- [ ] Email export of weekly plan to production team
-- [ ] Color-coded deadline urgency (green / yellow / red)
-- [ ] Multi-machine / multi-line capacity support
-- [ ] Integration with ERP system via ODBC
-
----
-
-## 👤 Author
-
-Built as a real-world operations efficiency project to automate production scheduling at a manufacturing facility.
-
----
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
+👤 About
+Built as a real-world operations efficiency project at a manufacturing facility.
+Connects skills in: process automation · capacity planning · VBA · JavaScript
